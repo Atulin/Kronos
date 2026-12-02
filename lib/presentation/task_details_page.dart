@@ -22,6 +22,7 @@ class TaskDetailsPage extends StatefulWidget {
 
 class _TaskDetailsPageState extends State<TaskDetailsPage> {
   late final TextEditingController _name;
+  late final FocusNode _nameFocus;
   late final TextEditingController _notes;
   late DateTime _start;
   late DateTime? _end;
@@ -37,6 +38,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
   void initState() {
     super.initState();
     _name = TextEditingController(text: widget.task.name);
+    _nameFocus = FocusNode();
     _notes = TextEditingController(text: widget.task.notes);
     _start = widget.task.startedAt.toLocal();
     _end = widget.task.endedAt?.toLocal();
@@ -58,6 +60,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
   @override
   void dispose() {
     _name.dispose();
+    _nameFocus.dispose();
     _notes.dispose();
     _minutes.dispose();
     super.dispose();
@@ -70,22 +73,20 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
       builder: (_) => DateTimeWheelPicker(
         initialDateTime: initial,
         title: isStart ? 'Start time' : 'End time',
+        // The picker never offers a start past the end or an end before the
+        // start, so the task can't end up with a negative duration.
+        minimumDateTime: isStart ? null : _start,
+        maximumDateTime: isStart ? _end : null,
       ),
     );
     if (value == null || !mounted) return;
-    if (isStart) {
-      if (_end != null && value.isAfter(_end!)) {
-        _showMessage('Start time must be before the end time.');
-        return;
+    setState(() {
+      if (isStart) {
+        _start = value;
+      } else {
+        _end = value;
       }
-      setState(() => _start = value);
-    } else {
-      if (value.isBefore(_start)) {
-        _showMessage('End time must be after the start time.');
-        return;
-      }
-      setState(() => _end = value);
-    }
+    });
   }
 
   /// Returns the reminder to save, or `null` for 'off'; throws when the
@@ -133,28 +134,35 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
   Widget build(BuildContext context) {
     final duration = (_end ?? widget.viewModel.now).difference(_start);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Task details'),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : _save,
-            child: const Text('Save'),
-          ),
-          const SizedBox(width: 8),
-        ],
+      appBar: AppBar(title: const Text('Task details')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _saving ? null : _save,
+        icon: const Icon(Icons.check_rounded),
+        label: const Text('Save'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
         children: [
           Text('TASK', style: _eyebrow(context)),
           const SizedBox(height: 8),
-          TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Name',
-              border: OutlineInputBorder(),
-            ),
+          Autocomplete<String>(
+            textEditingController: _name,
+            focusNode: _nameFocus,
+            optionsMaxHeight: 160,
+            optionsBuilder: (value) =>
+                widget.viewModel.suggestionsFor(value.text),
+            onSelected: (_) => setState(() {}),
+            fieldViewBuilder:
+                (context, controller, focusNode, onFieldSubmitted) =>
+                    TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Name',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
           ),
           const SizedBox(height: 26),
           Text('TIME', style: _eyebrow(context)),

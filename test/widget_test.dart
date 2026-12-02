@@ -162,6 +162,45 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('end picker never offers times before the task start', (
+    tester,
+  ) async {
+    final repository = _MemoryTaskRepository();
+    final viewModel = TaskViewModel(repository);
+    repository._tasks.add(
+      Task(
+        id: 'planning-1',
+        name: 'Planning',
+        startedAt: DateTime(2026, 1, 5, 14, 30),
+        endedAt: DateTime(2026, 1, 5, 16),
+      ),
+    );
+    await tester.pumpWidget(KronosApp(viewModel: viewModel));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Planning'));
+    await tester.pumpAndSettle();
+
+    // The end picker opens on the start day, so hours below 14:30 are not
+    // offered at all.
+    await tester.tap(find.text('Ended'));
+    await tester.pumpAndSettle();
+    expect(find.text('13'), findsNothing);
+    expect(find.text('14'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    // Symmetrically, the start picker is capped at the end time.
+    await tester.tap(find.text('Started'));
+    await tester.pumpAndSettle();
+    expect(find.text('17'), findsNothing);
+    expect(find.text('16'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('separates running tasks with a divider but no heading', (
     tester,
   ) async {
