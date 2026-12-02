@@ -104,6 +104,17 @@ class _BackupSettingsPanelState extends State<BackupSettingsPanel> {
             ),
           ),
           Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _busy ? null : _backupNow,
+                icon: const Icon(Icons.backup_rounded),
+                label: const Text('Back up now'),
+              ),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: [
@@ -157,6 +168,11 @@ class _BackupSettingsPanelState extends State<BackupSettingsPanel> {
   }
 
   Future<void> _useAppStorage() => _perform(widget.service.useAppStorage);
+
+  Future<void> _backupNow() => _perform(() async {
+    await widget.service.backupNow();
+    if (mounted) _showMessage('Backup saved.');
+  });
 
   Future<void> _export() async {
     await _perform(() async {

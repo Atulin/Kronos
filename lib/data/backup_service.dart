@@ -146,10 +146,17 @@ class BackupService {
     );
   }
 
+  /// Runs the scheduled backup immediately, without waiting for the timer.
   Future<void> runScheduledBackup() async {
     final preferences = await loadPreferences();
     if (!preferences.enabled) return;
+    await backupNow();
+  }
 
+  /// Writes the automatic backup file right now, into the configured folder
+  /// (or the app-private documents folder when none is configured).
+  Future<void> backupNow() async {
+    final preferences = await loadPreferences();
     final treeUri = preferences.directoryUri;
     if (treeUri != null) {
       final stream = await _saf.startWriteStream(

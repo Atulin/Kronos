@@ -92,6 +92,11 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Time-elapsed reminders chain their own alarms, see ElapsedReminder.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "cc.angius.kronos/elapsed_reminder",
+        ).setMethodCallHandler { call, result -> ElapsedReminder.handle(this, call, result) }
     }
 
     @Deprecated("Deprecated by Android, retained for FlutterActivity result routing")
